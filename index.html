@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' https://*.trycloudflare.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Private portal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23992f1b'/%3E%3Cpath d='M9 8h14M9 15h14M9 22h9' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 18px; background: #f7f4ee; color: #231f1a; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { width: min(430px, 100%); background: #fffdf9; padding: clamp(22px, 6vw, 38px); border: 1px solid #ded8ce; border-radius: 14px; box-shadow: 0 5px 25px #44280009; }
+  h1 { font: normal 28px/1.2 Georgia, serif; letter-spacing: -.02em; margin: 0 0 12px; }
+  p { margin: 12px 0; color: #625a53; }
+  #message { color: #231f1a; }
+  a { color: #7f3826; text-underline-offset: 3px; }
+  button { font: inherit; width: 100%; margin-top: 8px; padding: 10px 12px; border: 0; border-radius: 7px; background: #231f1a; color: #fff; cursor: pointer; }
+  button:hover { background: #7f3826; }
+  :focus-visible { outline: 3px solid #973e2d; outline-offset: 3px; }
+</style>
+<script src="forward.js" defer></script>
+</head>
+<body data-state="loading">
+<main>
+  <h1>Private portal</h1>
+  <p id="message" role="status" aria-live="polite">Finding the current address…</p>
+  <p id="fallback" hidden>If nothing happens, <a id="link" href="#" rel="noreferrer">open the sign-in page</a>.</p>
+  <p id="actions" hidden><button id="retry" type="button">Check again</button></p>
+  <noscript><p>This page needs JavaScript to find the portal’s current address.</p></noscript>
+</main>
+</body>
+</html>
