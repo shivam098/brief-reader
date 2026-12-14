@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file: blob: data:; frame-src 'self' file: blob:; object-src 'self' file: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Brief reader</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper:#f8f6f1; --page:#fffefa; --ink:#24231f; --muted:#5c605c;
+      --line:#dad8d0; --tint:#efece5; --seal:#973e2d; --note:#f6eae2;
+      --teal:#22585a; --wash:#e5efec; --serif:Georgia,"Times New Roman",serif;
+    }
+    * { box-sizing:border-box }
+    [hidden] { display:none!important }
+    html { scrollbar-gutter:stable }
+    body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.55 "Segoe UI",Arial,sans-serif; font-variant-numeric:tabular-nums }
+    body:has(dialog[open]) { overflow:hidden }
+    button,input,select { font:inherit; color:inherit }
+    button,a.button,label.button { cursor:pointer; text-decoration:none; display:inline-flex; justify-content:center; align-items:center; gap:6px; padding:7px 13px; background:var(--page); color:var(--ink); border:1px solid var(--line); border-radius:7px; line-height:1.3; min-height:36px; font-size:14px; font-weight:500; text-align:left; touch-action:manipulation }
+    button:hover,.button:hover { color:var(--teal); border-color:var(--teal) }
+    .dark { background:var(--ink); color:var(--page); border-color:var(--ink) }
+    .dark:hover { background:var(--teal); color:var(--page) }
+    :focus-visible { outline:3px solid var(--seal); outline-offset:3px }
+    a { color:var(--teal); text-underline-offset:3px }
+    h1,h2,h3,p,blockquote { margin:0 }
+    h1,h2 { font-family:var(--serif); font-weight:400; letter-spacing:-.027em; line-height:1.14 }
+    h1 { font-size:clamp(27px,3vw,39px) }
+    h2 { font-size:clamp(23px,2.4vw,29px) }
+    h3 { font-size:15px; line-height:1.35; font-weight:600 }
+    .sub,small { color:var(--muted); font-size:13px; line-height:1.45 }
+    .eyebrow { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.13em; color:var(--seal) }
+    .line { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
+    .row { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+    .stack { display:grid; gap:14px }
+    .wrap { max-width:1030px; margin:0 auto; padding:22px clamp(16px,4vw,42px) 32px }
+    #welcome { min-height:95vh; display:grid; place-items:center; padding:24px }
+    .cover { width:min(100%,540px); background:var(--page); padding:clamp(22px,5vw,48px); border:1px solid var(--line); border-radius:14px; box-shadow:0 6px 32px #36291f08; position:relative }
+    .cover::before { content:""; background:var(--seal); width:7px; border-radius:14px 0 0 14px; position:absolute; inset:0 auto 0 0 }
+    .cover h1 { margin:12px 0 16px }
+    .cover p { color:var(--muted) }
+    .cover .privacy { font-size:13px; padding-top:16px; margin-top:24px; border-top:1px solid var(--line) }
+    #drop { margin-top:24px; padding:24px; border:1px dashed #aaa99c; background:var(--paper); display:grid; justify-items:center; gap:10px; border-radius:10px }
+    #drop.hover { border-color:var(--teal); background:var(--wash) }
+    #pick { padding:11px 25px; font-size:15px }
+    #problem,.alert { color:var(--seal); padding:12px 0; font-size:14px }
+    .mast { margin-bottom:12px }
+    .mast .sub { font-size:12px }
+    #subject { margin:5px 0 }
+    #identity { color:var(--muted); font-size:14px }
+    #sections { position:sticky; top:0; background:var(--paper); z-index:2; display:flex; gap:18px; flex-wrap:wrap; padding-top:9px; margin:8px 0 20px; border-bottom:1px solid var(--line) }
+    #sections button { padding:9px 0 11px; min-height:40px; border:none; border-radius:0; border-bottom:2px solid transparent; color:var(--muted); background:transparent; margin-bottom:-1px; font-weight:500 }
+    #sections button[aria-current=page] { color:var(--seal); border-bottom-color:currentColor; font-weight:650 }
+    #sections button:hover { color:var(--seal) }
+    .lead { font-family:var(--serif); font-size:clamp(21px,2.1vw,27px); line-height:1.32; letter-spacing:-.012em; max-width:79ch }
+    .flag { display:flex; flex-wrap:wrap; gap:2px 12px; align-items:baseline; background:var(--note); color:var(--seal); border-left:3px solid; padding:10px 16px; margin:18px 0 8px; font-size:14px }
+    .flag span { color:var(--ink) }
+    .brief-line { padding:12px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:145px 1fr; gap:16px }
+    .brief-line h3 { color:var(--teal); padding-top:2px }
+    .refs { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px }
+    .refs:empty { display:none }
+    .ref { background:var(--tint); color:var(--muted); border-color:transparent; font-size:12.5px; padding:5px 9px; border-radius:5px; min-height:29px }
+    .ref:hover,.ref:focus-visible { color:var(--teal); border-color:var(--teal); background:var(--wash) }
+    .request { background:var(--wash); border-radius:8px; padding:16px 18px; margin-top:18px }
+    .request h3 { color:var(--teal); margin-bottom:5px }
+    .request .row { margin-top:12px }
+    .request .ref { background:var(--page) }
+    .panel-head { margin-bottom:18px }
+    .panel-head p { margin-top:6px; color:var(--muted); font-size:14px }
+    .list { border:1px solid var(--line); border-radius:10px; background:var(--page); overflow:hidden }
+    .list > * + * { border-top:1px solid var(--line) }
+    details { min-width:0; background:var(--page) }
+    summary { padding:16px 18px; list-style:none; cursor:pointer; font-weight:600; display:flex; gap:14px; align-items:baseline; transition:background .12s }
+    summary::-webkit-details-marker { display:none }
+    summary:hover { background:var(--tint) }
+    summary::after { content:"+"; color:var(--teal); font-size:19px; line-height:1; margin-left:auto; flex-shrink:0; font-weight:400 }
+    details[open] > summary::after { content:"−" }
+    details[open] > summary { color:var(--teal); background:var(--wash) }
+    summary small { display:block; font-weight:400; margin-top:4px }
+    .no { flex:0 0 auto; font:13px/1.5 Consolas,monospace; color:var(--seal) }
+    .detail { padding:18px; display:grid; gap:16px }
+    .detail h3 { font-size:14px; color:var(--teal); margin-bottom:3px }
+    .detail p { max-width:86ch }
+    .detail blockquote { padding:10px 16px; border-left:2px solid var(--line); font:17px/1.5 var(--serif) }
+    .entry { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; padding:13px 18px; align-items:center }
+    .entry small { display:block; margin-top:4px }
+    .entry .row { justify-content:flex-end }
+    .entry h3 { overflow-wrap:anywhere }
+    .search { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0 }
+    input,select { background:var(--page); border:1px solid var(--line); padding:8px 10px; border-radius:6px; min-height:40px; max-width:100% }
+    input[type=search] { flex:1; min-width:min(210px,100%) }
+    input[type=number] { width:85px }
+    .filters { margin-bottom:14px }
+    .filters button[aria-pressed=true] { color:var(--page); background:var(--ink); border-color:var(--ink) }
+    .sectionname { color:var(--teal); margin:20px 0 9px; font-size:14px }
+    .jump { background:var(--wash); padding:12px 16px; border-radius:8px }
+    .jump label { font-weight:600; font-size:14px; color:var(--teal) }
+    .jump .sub { flex:1 1 220px }
+    .jump .dark { height:40px }
+    .index-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:8px }
+    .index-grid .ref { justify-content:flex-start; min-height:40px; color:var(--ink); font-size:14px }
+    footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; color:var(--muted); font-size:12px; margin-top:24px; border-top:1px solid var(--line); padding-top:14px }
+    #return { border:none; color:var(--teal); padding:0; background:none }
+    .print-note { display:none }
+    dialog { margin:0 0 0 auto; padding:0; background:var(--page); color:var(--ink); border:none; box-shadow:-8px 0 40px #1d242524; width:min(980px,96vw); max-width:100vw; height:100dvh; max-height:100dvh }
+    dialog[open] { display:flex; flex-direction:column }
+    dialog::backdrop { background:#27241e66 }
+    .tools { padding:12px 18px; border-bottom:1px solid var(--line) }
+    .tools>div:first-child { min-width:0; flex:1 1 200px }
+    #info { display:block; margin-top:3px }
+    #media { flex:1; display:grid; min-height:0; overflow:auto; background:#eee }
+    #media iframe { width:100%; height:100%; min-height:0; border:none; background:white }
+    #media img { display:block; width:auto; max-width:100%; height:auto; margin:0 auto }
+    #media p { padding:20px }
+    @media screen and (prefers-color-scheme:dark) {
+      :root {
+        color-scheme:dark; --paper:#161618; --page:#1e1e21; --ink:#f1f0eb; --muted:#b9b9b6;
+        --line:#3c3c3e; --tint:#2c2d2f; --seal:#ef9c86; --note:#362523; --teal:#99ccc5; --wash:#203431;
+      }
+    }
+    @media(max-width:720px) {
+      .wrap { padding:15px 17px 24px }
+      .brief-line { grid-template-columns:1fr; gap:4px; padding:14px 0 }
+      #sections { gap:0 15px; padding-top:4px; margin:10px 0 16px }
+      #sections button { font-size:13px; padding:6px 0; min-height:37px }
+      .entry { grid-template-columns:1fr; gap:10px; padding:14px }
+      .entry .row { justify-content:flex-start }
+      summary { padding:14px; gap:10px }
+      .detail { padding:14px; gap:12px }
+      .stamp { display:none }
+      .ref { min-height:34px }
+      dialog { width:100vw }
+      .tools { padding:10px 14px }
+      .tools .row { gap:5px }
+      .tools .button,.tools button { min-height:38px; padding-inline:10px }
+      .mast { gap:6px; flex-wrap:nowrap }
+      .mast > .row:first-child { display:grid; gap:2px }
+      #actions { flex-wrap:nowrap; flex-shrink:0; gap:5px }
+      #actions button { padding:5px 9px; font-size:13px; min-height:34px }
+    }
+    @media(max-width:430px) {
+      .mast .eyebrow { font-size:10px }
+      .mast .sub { font-size:11px }
+      #actions { flex-wrap:wrap; justify-content:flex-end; max-width:104px }
+      #sections { gap:0 12px }
+      #sections button { font-size:12.5px }
+      h1 { font-size:26px }
+      .lead { font-size:21px }
+      .no { font-size:12px }
+      .trow summary { display:grid; grid-template-columns:1fr auto; gap:3px 8px }
+      .trow .no { grid-column:1 }
+      .trow summary .event { grid-column:1 }
+      .trow summary::after { grid-area:1 / 2 / span 2; align-self:center }
+    }
+    @page { size:A4; margin:17mm 18mm }
+    @media print {
+      html { scrollbar-gutter:auto }
+      body { background:white; color:#111; font:11pt/1.4 Arial,sans-serif; -webkit-print-color-adjust:exact; print-color-adjust:exact }
+      .wrap { max-width:none; padding:0 }
+      #welcome,#sections,#actions,.request .row,dialog,#return { display:none!important }
+      h1 { font-size:24pt }
+      .lead { border-top:1px solid #aaa; padding-top:12pt; margin-top:12pt; font-size:16pt }
+      .flag { margin:12pt 0 6pt; font-size:10pt }
+      .brief-line { grid-template-columns:100pt 1fr; padding:10pt 0; gap:10pt; break-inside:avoid }
+      .brief-line h3,.request h3 { font-size:11pt }
+      .refs { margin-top:4pt; gap:2pt 8pt }
+      .ref { font-size:9pt; background:none!important; padding:0; min-height:0; border:none; color:#374f4a }
+      .request { padding:10pt 12pt; break-inside:avoid; margin-top:12pt }
+      footer { margin-top:14pt; padding-top:8pt; font-size:9pt }
+      .print-note { display:inline }
+    }
+  </style>
+</head>
+<body>
+  <section id="welcome" hidden>
+    <main class="cover">
+      <div class="eyebrow">Brief reader</div>
+      <h1>Open a review bundle</h1>
+      <p>Choose the ZIP you received with this link. Start with a short brief, then open any cited document or page.</p>
+      <div id="drop">
+        <button class="dark" id="pick">Choose ZIP file</button>
+        <span class="sub">Or drop the ZIP here. No extraction needed.</span>
+      </div>
+      <p id="problem" role="status" hidden></p>
+      <p class="privacy">Files stay in this browser tab. No upload or sign-in. To read offline, extract the ZIP and open <b>index.html</b> in the extracted folder.</p>
+    </main>
+  </section>
+  <input type="file" accept=".zip,application/zip" id="choose" hidden>
+  <div class="wrap" id="workspace" hidden>
+    <header>
+      <div class="line mast">
+        <div class="row">
+          <span class="eyebrow" id="classification"></span>
+          <span class="sub" id="asof"></span>
+        </div>
+        <div class="row" id="actions">
+          <button id="replace" hidden>Close bundle</button>
+          <button id="print">Print brief</button>
+        </div>
+      </div>
+      <h1 id="subject"></h1>
+      <p id="identity"></p>
+    </header>
+    <nav id="sections" aria-label="Review sections"></nav>
+    <main id="panel" tabindex="-1"></main>
+    <footer><span id="footnote"></span><span class="print-note">For linked sources, open index.html in the extracted ZIP.</span><button id="return">Back to brief ↑</button></footer>
+  </div>
+  <dialog id="preview" aria-labelledby="docTitle">
+    <div class="line tools">
+      <div><h3 id="docTitle"></h3><small id="info"></small></div>
+      <div class="row">
+        <a class="button" id="separate" target="_blank" rel="noopener noreferrer">Open separately</a>
+        <a class="button" id="save">Save</a>
+        <button class="dark" id="close">Close</button>
+      </div>
+    </div>
+    <div id="media"></div>
+  </dialog>
+  <noscript>Enable JavaScript to use the reader, or open the extracted documents directly.</noscript>
+  <script type="application/json" id="bundle-data">null</script>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const node = (tag, text, cls) => {
+      const n = document.createElement(tag);
+      if (text != null) n.textContent = text;
+      if (cls) n.className = cls;
+      return n;
+    };
+    function button(text, action, cls) {
+      const b = node('button',text,cls);
+      b.type = 'button';
+      b.addEventListener('click',action);
+      return b;
+    }
+    const types = {pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',html:'text/html;charset=utf-8'};
+    const ext = path => path.split('.').pop().toLowerCase();
+    const offline = $('bundle-data').textContent.trim() !== 'null';
+    let data, documents, archive, page = 'Brief';
+    const urls = new Map();
+
+    // Read the central directory and inflate just the selected member. No files are extracted to disk.
+    async function readZip(file) {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const view = new DataView(bytes.buffer);
+      const u16 = i => view.getUint16(i,true), u32 = i => view.getUint32(i,true);
+      const decoder = new TextDecoder();
+      let end = bytes.length - 22;
+      const floor = Math.max(0,end - 65535);
+      while (end >= floor && u32(end) !== 0x06054b50) end--;
+      if (end < floor) throw new Error('Choose the original review ZIP, not a single document.');
+      const entries = new Map();
+      let offset = u32(end + 16);
+      for (let i = 0; i < u16(end + 10); i++) {
+        if (u32(offset) !== 0x02014b50) throw new Error('The ZIP directory is incomplete.');
+        const n = u16(offset + 28);
+        const name = decoder.decode(bytes.subarray(offset + 46,offset + 46 + n)).replaceAll('\\','/');
+        entries.set(name,{method:u16(offset+10),start:u32(offset+42),packed:u32(offset+20),length:u32(offset+24)});
+        offset += 46 + n + u16(offset + 30) + u16(offset + 32);
+      }
+      const index = [...entries.keys()].find(name => /(^|\/)index\.html$/i.test(name));
+      if (!index) throw new Error('The ZIP has no index.html. Use the original bundle.');
+      const prefix = index.slice(0,-10);
+      async function get(path) {
+        const entry = entries.get(prefix + path);
+        if (!entry) throw new Error('Missing file: ' + path);
+        const {method,start,packed,length} = entry;
+        if (u32(start) !== 0x04034b50) throw new Error('Invalid document header.');
+        const pos = start + 30 + u16(start+26) + u16(start+28);
+        let blob = new Blob([bytes.subarray(pos,pos+packed)]);
+        if (method === 8 && typeof DecompressionStream === 'function') {
+          blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+        } else if (method !== 0) throw new Error('This browser cannot read the compression format. Extract the ZIP and open index.html.');
+        if (blob.size !== length) throw new Error('The file is incomplete. Request a fresh copy.');
+        return blob.slice(0,blob.size,types[ext(path)]);
+      }
+      const html = await (await get(index.slice(prefix.length))).text();
+      const tag = '<script type="application/json" id="bundle-data">';
+      const from = html.indexOf(tag);
+      const to = html.indexOf('</scr' + 'ipt>',from);
+      if (from < 0 || to < 0) throw new Error('This ZIP is not a supported review bundle.');
+      const info = JSON.parse(html.slice(from + tag.length,to));
+      if (!info || info.format !== 'review-bundle/1') throw new Error('This version of the bundle is not supported.');
+      for (const doc of info.documents) {
+        if (!entries.has(prefix + doc.file)) throw new Error('The bundle is missing ' + doc.file);
+      }
+      return {info,get};
+    }
+
+    function fileLink(doc) {
+      if (!archive) return doc.file.split('/').map(encodeURIComponent).join('/');
+      return urls.get(doc.id);
+    }
+    let reading = 0;
+    async function preview(ref) {
+      const doc = documents.get(ref.id);
+      const token = ++reading;
+      const type = ext(doc.file);
+      const media = $('media');
+      $('docTitle').textContent = doc.title;
+      $('info').textContent = [ref.stamp ? `Paper book ${ref.stamp}` : '',ref.page ? `PDF page ${ref.page}` : '',doc.status].filter(Boolean).join(' · ');
+      $('separate').hidden = $('save').hidden = true;
+      media.replaceChildren(node('p','Opening document…'));
+      $('preview').showModal();
+      try {
+        if (archive && !urls.has(doc.id)) {
+          const blob = await archive.get(doc.file);
+          if (token !== reading) return;
+          urls.set(doc.id,URL.createObjectURL(blob));
+        }
+        const base = fileLink(doc);
+        const url = base + (ref.page ? '#page=' + ref.page : '');
+        $('separate').href = url;
+        $('separate').hidden = type === 'html' && !!archive;
+        $('save').href = base;
+        $('save').download = doc.file.split('/').pop();
+        $('save').hidden = false;
+        const image = types[type].startsWith('image/');
+        const frame = node(image ? 'img' : 'iframe');
+        if (image) frame.alt = doc.title;
+        else frame.title = doc.title;
+        if (type === 'html') frame.setAttribute('sandbox','');
+        frame.addEventListener('error',() => {
+          if (reading === token) media.replaceChildren(node('p','This preview is unavailable. Save the document to open it with a local viewer.'));
+        });
+        frame.src = url;
+        media.replaceChildren(frame);
+        media.scrollTop = 0;
+      } catch (error) {
+        media.replaceChildren(node('p',error.message,'alert'));
+      }
+    }
+    $('close').onclick = () => $('preview').close();
+    $('preview').addEventListener('close',() => { reading++; $('media').replaceChildren(); });
+    $('preview').onclick = e => { if (e.target === $('preview') && e.clientX < e.target.getBoundingClientRect().left) e.target.close(); };
+
+    function sourceButtons(refs, cls='refs') {
+      const bar = node('div',null,cls);
+      for (const ref of refs || []) {
+        const b = button(ref.label, () => preview(ref),'ref');
+        b.title = documents.get(ref.id).title + (ref.page ? ' · PDF page ' + ref.page : '');
+        bar.append(b);
+      }
+      return bar;
+    }
+    function sectionHead(title, text) {
+      const h = node('div',null,'panel-head');
+      h.append(node('h2',title),node('p',text));
+      return h;
+    }
+    function block(item,cls='') {
+      const box = node('div',null,cls);
+      if (item.title) box.append(node('h3',item.title));
+      box.append(node('p',item.text),sourceButtons(item.refs));
+      return box;
+    }
+    function overview(out) {
+      out.append(node('p',data.lead,'lead'));
+      const flag = node('div',null,'flag');
+      flag.append(node('strong',data.flag.title),node('span',data.flag.text));
+      out.append(flag);
+      for (const point of data.summary) {
+        const row = node('div',null,'brief-line');
+        row.append(node('h3',point.title),block({text:point.text,refs:point.refs}));
+        out.append(row);
+      }
+      const note = block(data.request,'request');
+      const tools = node('div',null,'row');
+      tools.append(button('Review the issues',() => navigate('Issues'),'dark'),button('Find a document',() => navigate('Records')));
+      note.append(tools);
+      out.append(note);
+    }
+    function disclosure(number,title,subtitle,cls) {
+      const details = node('details',null,cls);
+      const summary = node('summary');
+      const label = node('span',title,'event');
+      if (subtitle) label.append(node('small',subtitle));
+      summary.append(node('span',number,'no'),label);
+      details.append(summary);
+      return details;
+    }
+    function issues(out) {
+      out.append(sectionHead('Issues for review','Expand a question to compare the positions, see what remains open and read the cited pages.'));
+      const list = node('div',null,'list');
+      data.issues.forEach((item,i) => {
+        const d = disclosure(String(i+1).padStart(2,'0'),item.title,item.note);
+        const body = node('div',null,'detail');
+        for (const point of item.points) body.append(block(point));
+        d.append(body);
+        list.append(d);
+      });
+      out.append(list);
+    }
+    function timeline(out) {
+      out.append(sectionHead('Timeline',data.timelineNote));
+      const list = node('div',null,'list'), filters = node('div',null,'row filters');
+      const categories = ['All',...new Set(data.events.map(ev => ev.group))];
+      function show(group) {
+        for (const b of filters.children) b.setAttribute('aria-pressed',String(b.dataset.group === group));
+        list.replaceChildren();
+        for (const ev of data.events) {
+          if (group !== 'All' && group !== ev.group) continue;
+          const d = disclosure(ev.date,ev.title,ev.group,'trow');
+          const body = node('div',null,'detail');
+          body.append(node('p',ev.text));
+          if (ev.quote) body.append(node('blockquote',ev.quote));
+          if (ev.bench) body.append(node('small','Listed members: ' + ev.bench));
+          body.append(sourceButtons(ev.refs));
+          d.append(body);
+          list.append(d);
+        }
+      }
+      for (const group of categories) {
+        const count = data.events.filter(ev => group === 'All' || ev.group === group).length;
+        const b = button(`${group} (${count})`,() => show(group));
+        b.dataset.group = group;
+        filters.append(b);
+      }
+      out.append(filters,list);
+      show('All');
+    }
+    function docRow(doc) {
+      const row = node('div',null,'entry');
+      const text = node('div');
+      text.append(node('h3',doc.title),node('small',doc.detail));
+      const actions = node('div',null,'row');
+      if (doc.textId) actions.append(button('Read text',() => preview({id:doc.textId})));
+      const open = button(doc.file.endsWith('.pdf') ? 'Open PDF' : 'View image',() => preview(doc));
+      open.setAttribute('aria-label','Open ' + doc.title);
+      actions.append(open);
+      row.append(text,actions);
+      return row;
+    }
+    function records(out) {
+      out.append(sectionHead('Source records',data.recordNote));
+      const jump = node('form',null,'jump row');
+      const label = node('label',`Paper book 1–${data.pages.at(-1).end}`);
+      label.htmlFor = 'folio';
+      const field = node('input');
+      Object.assign(field,{type:'number',min:'1',max:String(data.pages.at(-1).end),id:'folio',required:true,inputMode:'numeric'});
+      const go = node('button','Open page','dark');
+      go.type = 'submit';
+      jump.append(label,field,go,node('span',data.pageNote,'sub'));
+      jump.onsubmit = e => {
+        e.preventDefault();
+        const n = field.valueAsNumber;
+        const part = data.pages.find(p => n >= p.start && n <= p.end);
+        preview({id:part.id,stamp:n,page:part.first + n - part.start});
+      };
+      const index = disclosure('§','Exhibit index',data.exhibitNote);
+      index.append(sourceButtons(data.exhibits,'detail index-grid'));
+      const indexList = node('div',null,'list');
+      indexList.append(index);
+      const controls = node('div',null,'search');
+      const input = node('input');
+      input.type='search'; input.placeholder='Find an order, exhibit or pleading';
+      input.setAttribute('aria-label','Search records');
+      const select = node('select');
+      select.setAttribute('aria-label','Record category');
+      const docs = data.documents.filter(doc => !doc.draft && !doc.authority);
+      const groups = [...new Set(docs.map(doc => doc.group))];
+      for (const label of ['All records',...groups]) select.append(node('option',label));
+      const count = node('small');
+      count.setAttribute('aria-live','polite');
+      const results = node('div');
+      function show() {
+        const words = input.value.trim().toLowerCase().split(/\s+/);
+        const filtered = docs.filter(doc => (!select.selectedIndex || select.value === doc.group) &&
+          words.every(word => [doc.title,doc.detail,doc.group,doc.terms,doc.file].join(' ').toLowerCase().includes(word)));
+        count.textContent = `${filtered.length} of ${docs.length}`;
+        results.replaceChildren();
+        for (const group of groups) {
+          const rows = filtered.filter(doc => doc.group === group);
+          if (!rows.length) continue;
+          const list = node('div',null,'list');
+          for (const doc of rows) list.append(docRow(doc));
+          results.append(node('h3',`${group} · ${rows.length}`,'sectionname'),list);
+        }
+        if (!filtered.length) results.append(node('p','No matching records. Clear the search or select another category.','sub'));
+      }
+      controls.append(input,select,count);
+      input.oninput = select.onchange = show;
+      out.append(jump,controls,indexList,results);
+      show();
+    }
+    function drafts(out) {
+      out.append(sectionHead('Drafts for review',data.draftNote));
+      const list = node('div',null,'list');
+      for (const doc of data.documents.filter(item => item.draft && !item.companion)) list.append(docRow(doc));
+      out.append(list);
+      for (const item of data.draftPoints) out.append(block(item,'request'));
+    }
+    function law(out) {
+      out.append(sectionHead('Authorities & official services', data.lawNote));
+      const list = node('div',null,'list');
+      for (const item of data.authorities) {
+        const row = node('div',null,'entry');
+        const text = node('div');
+        text.append(node('h3',item.title),node('small',item.text));
+        const actions = node('div',null,'row');
+        if (item.id) actions.append(button('Local PDF',() => preview(item)));
+        const a = node('a','Official site ↗','button');
+        if (new URL(item.url).protocol !== 'https:') throw new Error('Invalid external link.');
+        Object.assign(a,{href:item.url,rel:'noopener noreferrer',target:'_blank'});
+        actions.append(a);
+        row.append(text,actions);
+        list.append(row);
+      }
+      out.append(list);
+    }
+    const renderers = {Brief:overview,Issues:issues,Timeline:timeline,Records:records,Drafts:drafts,Law:law};
+    function navigate(key) {
+      page = key;
+      $('panel').replaceChildren();
+      renderers[key]($('panel'));
+      for (const b of $('sections').children) {
+        if (b.dataset.section === key) b.setAttribute('aria-current','page');
+        else b.removeAttribute('aria-current');
+      }
+      $('return').hidden = page === 'Brief';
+      window.scrollTo(0,0);
+    }
+    function load(info,zip) {
+      data = info; archive = zip;
+      documents = new Map(data.documents.map(doc => [doc.id,doc]));
+      for (const doc of data.documents) {
+        if (!Object.hasOwn(types,ext(doc.file)) || /(^|\/)\.\.(\/|$)|[:\\]/.test(doc.file) || doc.file.startsWith('/')) {
+          throw new Error('This bundle contains an unsupported document path.');
+        }
+      }
+      $('classification').textContent = data.classification;
+      $('asof').textContent = data.asOf;
+      $('subject').textContent = document.title = data.title;
+      $('identity').textContent = data.identity;
+      $('footnote').textContent = data.footnote;
+      $('replace').hidden = offline;
+      $('sections').replaceChildren();
+      for (const name of Object.keys(renderers)) {
+        const b = button(name,() => navigate(name));
+        b.dataset.section = name;
+        $('sections').append(b);
+      }
+      navigate('Brief');
+      $('welcome').hidden = true;
+      $('workspace').hidden = false;
+    }
+    function state(message) {
+      $('problem').textContent = message;
+      $('problem').hidden = !message;
+    }
+    async function select(file) {
+      if (!file || $('pick').disabled) return;
+      $('pick').disabled = true;
+      state('Opening locally…');
+      try {
+        const zip = await readZip(file);
+        load(zip.info,zip);
+        state('');
+      } catch (error) {
+        state(`Could not open the bundle. ${error.message}`);
+      } finally {
+        $('pick').disabled = false;
+        $('choose').value = '';
+      }
+    }
+    $('return').onclick = () => navigate('Brief');
+    $('print').onclick = () => { navigate('Brief'); window.print(); };
+    $('replace').onclick = () => location.reload();
+    $('pick').onclick = () => $('choose').click();
+    $('choose').onchange = () => select($('choose').files[0]);
+    $('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('hover'); };
+    $('drop').ondragleave = () => $('drop').classList.remove('hover');
+    $('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('hover'); select(e.dataTransfer.files[0]); };
+    if (offline) load(JSON.parse($('bundle-data').textContent),null);
+    else $('welcome').hidden = false;
+  </script>
+</body>
+</html>
